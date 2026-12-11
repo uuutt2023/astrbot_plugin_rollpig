@@ -15,9 +15,10 @@ import math
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .font_fallback import draw_text
+from .image_utils import circle_avatar
 from .ranking import RankBoard
 from .repository import PigRepository
 from .text import FontLibrary, FontType
@@ -221,14 +222,8 @@ class RankRenderer:
                 nx = xs[col] + 18 + 32
                 image = self._representative_image((entry,), 0)
                 if image is not None:
-                    fitted = ImageOps.fit(
-                        image.convert("RGBA"), (avatar_size, avatar_size), Image.LANCZOS
-                    )
-                    mask = Image.new("L", (avatar_size, avatar_size), 0)
-                    ImageDraw.Draw(mask).ellipse(
-                        (0, 0, avatar_size - 1, avatar_size - 1), fill=255
-                    )
-                    fitted.putalpha(mask)
+                    # 与领奖台头像一致：透明背景先合成到浅色底，再裁圆
+                    fitted = circle_avatar(image, avatar_size)
                     canvas.alpha_composite(fitted, (nx, int(cy - avatar_size / 2)))
                     d = ImageDraw.Draw(canvas)
                 nx += avatar_size + 10
@@ -271,11 +266,8 @@ class RankRenderer:
             )
         canvas.alpha_composite(ring_layer)
         if image is not None:
-            # 裁成圆形再贴
-            fitted = ImageOps.fit(image.convert("RGBA"), (size, size), Image.LANCZOS)
-            mask = Image.new("L", (size, size), 0)
-            ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-            fitted.putalpha(mask)
+            # 裁成圆形再贴：透明背景的小猪图先合成到浅色底，避免露出黑色残值
+            fitted = circle_avatar(image, size)
             canvas.alpha_composite(fitted, (cx - size // 2, cy - size // 2))
         ImageDraw.Draw(canvas).arc(
             (cx - size // 2, cy - size // 2, cx + size // 2, cy + size // 2),

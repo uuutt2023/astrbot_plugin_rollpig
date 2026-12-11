@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .atlas import AtlasBoard
 from .font_fallback import draw_text
+from .image_utils import silhouette as to_silhouette
 from .repository import PigRepository
 from .text import FontLibrary, FontType
 
@@ -252,10 +253,8 @@ class AtlasRenderer:
                 image = source.convert("RGBA")
                 image.thumbnail((160, 160), Image.LANCZOS)
                 if silhouette:
-                    gray = image.convert("L")
-                    tinted = Image.new("RGBA", image.size, (170, 162, 158, 255))
-                    tinted.putalpha(gray.point(lambda value: int(value * 0.55)))
-                    image = tinted
+                    # 剪影形状取自 alpha 通道：透明背景不会被算进剪影
+                    image = to_silhouette(image)
         except Exception as exc:
             self._logger.warning("加载图鉴头像失败：%s（%s）", path, exc)
             self._icon_cache[key] = None
